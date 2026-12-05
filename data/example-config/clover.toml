@@ -1,0 +1,9 @@
+[graphics]
+theme = "./noa"      # cwd is set to directory containing this file
+
+[music]
+backend = "mpd"
+# host = "localhost" # if unset, default to MPD_HOST
+# port = "8000"      # if unset, default to MPD_PORT
+socket = "/tmp/mpd-socket"
+password = "mpdpass"

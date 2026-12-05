@@ -1,0 +1,53 @@
+# primitive nodes:
+# - click :: S MouseButton -> S Bool
+# - kbd :: S Key -> S Bool
+# - audio :: S Float
+# - album_art :: S Image
+
+# node types
+# - Bool
+# - Float
+# - Image
+# - Button
+# - Blend
+
+# effects
+# play_pause
+
+node overlay = Image "./noa-small.png"
+
+mouse_pos :: S Vec2
+mouse_down :: S MouseButton -> S Bool
+key_down :: S KeyboardKey -> S Bool
+album_art :: S Image
+
+(node (point-in-rect [p: S Point] [r: S Rect] -> S Bool)
+      (and (>= (pos-x mouse-pos) (rect-x r))
+           (<  (pos-x mouse-pos) (+ (rect-x r) (rect-width r)))
+           (>= (pos-y mouse-pos) (rect-y r))
+           (<  (pos-y mouse-pos) (+ (rect-y r) (rect-height r)))))
+
+(node (rect-clicked [r: S rect]: S Bool)
+      (and (point-in-rect mouse-pos r)
+           mouse-down))
+
+node main = blend NORMAL [
+  offset button (v 30 30),
+  overlay,
+  offset album_art (v 20 20)
+]
+
+node button = Button
+  (\hover -> cond
+      hover && (click LEFT) -> Image "./button-press.png"
+      hover                 -> Image "./button-hover.png"
+      otherwise             -> Image "./button-normal.png")
+  )
+
+main = window 200 200 (
+  Blend NORMAL [
+    offset button (v 30 30),
+    overlay,
+    offset album_art (v 20 20)
+  ]
+)

@@ -1,0 +1,14 @@
+# this file is used to associate streams exported from a .clover file with the
+# outputs of the Clover application.
+
+# typecheck somehow?
+
+theme = "theme.clover"
+graphics = "graphics"
+
+[command]
+play = "play"
+pause = "pause"
+
+[sticker]
+favorite = "favorite"
