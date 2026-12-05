@@ -28,6 +28,7 @@ import Effectful.Renderer
 import Effectful.Renderer.Handler.SDL
 import Effectful.Timer
 
+import Data.Functor ((<&>))
 import Util
 
 -- APP INIT ====================================================================
@@ -106,9 +107,10 @@ themes
   => M.Map T.Text (Eff es (), Vec2 Int)
 themes =
   M.fromList
-    [ ("fish", (themeFish @a, Vec2 320 240))
+    [ ("fish", (themeFish @a, Vec2 320 140))
     , ("felt", (themeFelt @a, Vec2 257 237))
     , ("note", (themeNote @a, Vec2 200 200))
+    , ("mame", (themeMame @a, Vec2 94 63))
     ]
 
 -- NOA theme -------------------------------------------------------------------
@@ -155,22 +157,58 @@ themeFish =
       status <- currentStatus @a
 
       clear @a
-      let fishRect = Rect (-15) 0 320 240
+      let fishRect = Rect (-15) (-50) 320 240
       drawTexture (texMap M.! "text-background") fishRect
-      albumArt <- currentArtwork @a
+      albumArt <- currentArtwork @a (Vec2 100 100)
       case albumArt of
         Nothing -> return ()
-        Just aa -> drawTexture aa (Rect 80 100 50 50)
+        Just aa -> drawTexture aa (Rect 80 50 50 50)
+      let maybeSongDetails =
+            maybeSong
+              <&> \s ->
+                let title = fromMaybe "no title" (sgTitle s)
+                    artist = fromMaybe "no artist" (sgArtist s)
+                    album = maybe "" (" - " <>) (sgAlbum s)
+                    cycleOffset = truncate (psProgress status * 1.2)
+                 in cycleWindow (artist <> " - " <> title <> album) "   " 14 cycleOffset
+      t <-
+        loadText @a (fromMaybe "stopped" maybeSongDetails) (Color 220 255 255 255)
+      drawText t (Vec2 130 85)
+      hover <- windowHovered @a
+      drawTexture (texMap M.! (if hover then "frame-hover" else "frame")) fishRect
+
+      present @a
+      destroyText t
+      waitFrame @a
+      loop texMap
+
+-- mame theme ------------------------------------------------------------------
+
+themeMame
+  :: forall a es
+   . (Render a :> es, PlayMusicAsync a :> es)
+  => Eff es ()
+themeMame = do
+  let staticTextures =
+        M.fromList @T.Text
+          [("background", loadTextureFile @a $ Path "data/mame/mame_clock.gif")]
+   in withTextures staticTextures loop
+  where
+    loop texMap = do
+      status <- currentStatus @a
+      maybeSong <- currentSong @a
+      clear @a
+      drawTexture (texMap M.! "background") (Rect 0 0 94 63)
       forM_ maybeSong $ \s -> do
         let title = fromMaybe "no title" (sgTitle s)
             artist = fromMaybe "no artist" (sgArtist s)
-            album = maybe "" (" - " <>) (sgAlbum s)
             cycleOffset = truncate (psProgress status * 1.2)
+            textColor = Color 0 0 0 255
         drawTextOnce @a
-          (cycleWindow (artist <> " - " <> title <> album) "   " 14 cycleOffset)
-          (Color 220 255 255 255)
-          (Vec2 130 135)
-      drawTexture (texMap M.! "frame") fishRect
+          (cycleWindow (artist <> " * " <> title) "  " 8 cycleOffset)
+          textColor
+          (Vec2 3 48)
+        return ()
       present @a
       waitFrame @a
       loop texMap
@@ -184,7 +222,7 @@ themeNote
 themeNote =
   let staticTextures =
         M.fromList @T.Text
-          [ ("background", loadTextureFile @a $ Path "data/note/note-out.png")
+          [ ("background", loadTextureFile @a $ Path "data/note/note.png")
           , ("progress", loadTextureFile @a $ Path "data/note/progress-out.png")
           ]
    in withTextures staticTextures loop
@@ -195,10 +233,10 @@ themeNote =
       completion <- completionPercentage @a
 
       clear @a
-      albumArt <- currentArtwork @a
+      albumArt <- currentArtwork @a (Vec2 (87 * 2) (87 * 2))
       case albumArt of
         Nothing -> return ()
-        Just aa -> drawTexture aa (Rect 30 31 (114 - 34) (118 - 31))
+        Just aa -> drawTexture aa (Rect 30 31 87 87)
       drawTexture (texMap M.! "background") (Rect 0 0 200 200)
       forM_ maybeSong $ \s -> do
         let title = fromMaybe "no title" (sgTitle s)
@@ -246,10 +284,10 @@ themeFelt =
       completion <- completionPercentage @a
 
       clear @a
-      albumArt <- currentArtwork @a
+      albumArt <- currentArtwork @a (Vec2 (160 * 4) (160 * 4))
       case albumArt of
         Nothing -> return ()
-        Just aa -> drawTexture aa (Rect 50 20 160 160)
+        Just aa -> drawTexture aa (Rect 45 20 160 160)
       drawTexture (texMap M.! "frame") (Rect 0 0 257 237)
       forM_ maybeSong $ \s -> do
         let title = fromMaybe "no title" (sgTitle s)

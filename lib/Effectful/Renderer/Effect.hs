@@ -23,6 +23,7 @@ module Effectful.Renderer.Effect (
   destroyText,
   drawText,
   setDrawColor,
+  windowHovered,
 ) where
 
 import Data.ByteString qualified as BS
@@ -70,6 +71,8 @@ data Render a :: Effect where
   DestroyText :: Text a -> Render a m ()
   DrawText :: Text a -> Vec2 Float -> Render a m ()
   SetDrawColor :: Color -> Render a m ()
+  -- HACK
+  WindowHovered :: Render a m Bool
 
 makeEffect ''Render
 

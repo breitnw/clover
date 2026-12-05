@@ -41,7 +41,11 @@ data PlayMusicAsync a :: Effect where
   -- previous artwork (or Nothing if none was present). This enables seamless
   -- transitions between songs in an album, but may cause wonky behavior if
   -- loading is slow.
-  CurrentArtwork :: PlayMusicAsync a m (Maybe (Texture a))
+  --
+  -- HACK currently, the vec2 that gets passed is a scale to which the artwork
+  -- should be downsampled; doesn't have any effect if there is already artwork
+  -- loaded
+  CurrentArtwork :: Vec2 Int -> PlayMusicAsync a m (Maybe (Texture a))
   -- | Send a command to control the backend
   SendCommand :: Command -> PlayMusicAsync a m ()
 

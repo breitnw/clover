@@ -14,11 +14,23 @@ module Effectful.Renderer.Handler.SDL (
 ) where
 
 import Control.Monad (forM_, unless, when)
-import Foreign (Bits ((.|.)), Ptr, castPtr, toBool, with)
+import Foreign (
+  Bits ((.|.)),
+  Ptr,
+  alloca,
+  allocaBytes,
+  castPtr,
+  free,
+  malloc,
+  peek,
+  toBool,
+  with,
+ )
 import Foreign.C (CFloat (..))
 import Foreign.Marshal (fromBool)
 
 import Data.ByteString qualified as BS
+import Data.ByteString.Unsafe qualified as BS
 import Data.Text qualified as T
 import Effectful
 import Effectful.Concurrent
@@ -26,7 +38,6 @@ import Effectful.Dispatch.Dynamic
 import Effectful.Exception
 import Effectful.Reader.Static
 
-import Data.ByteString.Unsafe qualified as BS
 import Effectful.Logger
 import Effectful.Renderer.Effect
 import Effectful.Renderer.Types
@@ -101,6 +112,7 @@ runSDLRenderer (Vec2 width height) title meta = reinterpret_ runSDL $ \case
   DestroyText rtxt -> destroyText' rtxt
   DrawText rtxt pos -> drawText' rtxt pos
   SetDrawColor col -> setDrawColor' col
+  WindowHovered -> windowHovered'
   where
     runSDL
       :: Eff (Reader SDLContext : es) a
@@ -219,10 +231,11 @@ clear' = do
 -- TODO check out different options for concurrency, there might be a better way
 -- to utilize Concurrent effect here
 waitFrame' :: Concurrent :> es => Eff es ()
-waitFrame' = threadDelay 100000
+waitFrame' = threadDelay 20000
 
 present'
-  :: ( Reader SDLContext :> es
+  :: forall a es
+   . ( Reader SDLContext :> es
      , Log :> es
      , IOE :> es
      )
@@ -231,6 +244,15 @@ present' = do
   ren <- asks scRenderer
   result <- liftIO $ F.sdlRenderPresent ren
   unless (toBool result) $ logWarn "SDL failed to present frame"
+  _ <- liftIO F.sdlPumpEvents
+  pollAll
+  return ()
+  where
+    pollAll :: Eff es ()
+    pollAll = do
+      -- HACK some of the most egregious code I've ever written
+      pollResult <- liftIO $ allocaBytes 100 $ \p -> F.sdlPollEvent p
+      when (toBool pollResult) pollAll
 
 loadTextureFile'
   :: ( Reader SDLContext :> es
@@ -330,6 +352,7 @@ loadText' txt (Color r g b a) = do
   unless (toBool colorResult) $
     logWarn $
       "Failed to set color for text " <> txt
+  logInfo $ "Created text \"" <> txt <> "\""
   return $ Text rtxt
 
 destroyText' :: (Log :> es, IOE :> es) => Text SDL -> Eff es ()
@@ -350,3 +373,33 @@ setDrawColor' (Color r g b a) = do
   result <- liftIO $ F.sdlSetRenderDrawColor ren r g b a
   unless (toBool result) $
     logWarn "SDL failed set color"
+
+windowHovered'
+  :: forall a es
+   . (Reader SDLContext :> es, IOE :> es, Log :> es)
+  => Eff es Bool
+windowHovered' = do
+  win <- asks scWindow
+  -- absolutely horrendous code
+  (winX, winY, winW, winH) <- liftIO $ alloca $ \xPtr -> do
+    alloca $ \yPtr -> do
+      alloca $ \wPtr -> do
+        alloca $ \hPtr -> do
+          _ <- F.sdlGetWindowPosition win xPtr yPtr
+          _ <- F.sdlGetWindowSize win wPtr hPtr
+          x <- peek xPtr
+          y <- peek yPtr
+          w <- peek wPtr
+          h <- peek hPtr
+          return (fromIntegral x, fromIntegral y, fromIntegral w, fromIntegral h)
+  (mouseX, mouseY) <- liftIO $ alloca $ \xPtr -> do
+    alloca $ \yPtr -> do
+      _ <- F.sdlGetGlobalMouseState xPtr yPtr
+      x <- peek xPtr
+      y <- peek yPtr
+      return (truncate x, truncate y)
+  return $
+    mouseX >= winX
+      && mouseY >= winY
+      && mouseX < (winX + winW)
+      && mouseY < (winY + winH)

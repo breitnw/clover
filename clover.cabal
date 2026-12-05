@@ -68,6 +68,8 @@ library
       libmpdclient >=2.24
 
     build-depends: 
+      JuicyPixels-stbir,
+      JuicyPixels,
       base              >=4.16 && <5,
       effectful        ^>=2.6.1,
       effectful-th     ^>=1.0.0.4,

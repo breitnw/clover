@@ -54,6 +54,11 @@ foreign import capi "SDL3/SDL.h SDL_CreateWindow"
 foreign import capi "SDL3/SDL.h SDL_DestroyWindow"
   sdlDestroyWindow :: Ptr SDLWindow -> IO ()
 
+foreign import capi unsafe "SDL3/SDL.h SDL_GetWindowPosition"
+  sdlGetWindowPosition :: Ptr SDLWindow -> Ptr CInt -> Ptr CInt -> IO CBool
+foreign import capi unsafe "SDL3/SDL.h SDL_GetWindowSize"
+  sdlGetWindowSize :: Ptr SDLWindow -> Ptr CInt -> Ptr CInt -> IO CBool
+
 -- TODO setWindowShape and stuff
 
 -- SDL3.Surface ----------------------------------------------------------------
@@ -94,3 +99,20 @@ foreign import capi unsafe "SDL3/SDL.h SDL_SetTextureBlendMode"
 
 foreign import capi unsafe "SDL3/SDL.h SDL_IOFromMem"
   sdlIOFromMem :: Ptr () -> CSize -> IO (Ptr SDLIOStream)
+
+-- SDL3.Event ------------------------------------------------------------------
+
+foreign import capi unsafe "SDL3/SDL.h SDL_PumpEvents"
+  sdlPumpEvents :: IO ()
+
+-- TODO
+foreign import capi unsafe "SDL3/SDL.h SDL_PollEvent"
+  sdlPollEvent :: Ptr () -> IO CBool
+
+-- SDL3.Mouse ------------------------------------------------------------------
+
+foreign import capi unsafe "SDL3/SDL.h SDL_GetMouseState"
+  sdlGetMouseState :: Ptr CFloat -> Ptr CFloat -> IO CInt
+
+foreign import capi unsafe "SDL3/SDL.h SDL_GetGlobalMouseState"
+  sdlGetGlobalMouseState :: Ptr CFloat -> Ptr CFloat -> IO CInt

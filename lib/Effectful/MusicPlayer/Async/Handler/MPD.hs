@@ -17,6 +17,8 @@ import Data.Maybe (fromMaybe)
 
 -- TODO strict MVar?
 
+import Codec.Picture qualified as P
+import Codec.Picture.STBIR qualified as P
 import Data.ByteString qualified as BS
 import Data.Text qualified as T
 import Effectful
@@ -89,7 +91,7 @@ runMPDMusicPlayerAsync config =
   -- TODO set password
   reinterpret_ runWithMPDThread $ \case
     CurrentSong -> currentSong' @b
-    CurrentArtwork -> currentArtwork' @b
+    CurrentArtwork scale -> currentArtwork' @b scale
     CurrentStatus -> currentStatus' @b
     SendCommand cmd -> sendCommand' @b cmd
   where
@@ -247,16 +249,29 @@ currentArtwork'
      , Concurrent :> es
      , Log :> es
      )
-  => Eff es (Maybe (Texture a))
-currentArtwork' = do
+  => Vec2 Int -> Eff es (Maybe (Texture a))
+currentArtwork' (Vec2 sx sy) = do
   artworkMVar <- asks mssArtwork
   tryTakeMVar artworkMVar >>= \case
     Just newArtwork -> do
+      -- HACK scale the artwork down to the desired size to reduce aliasing
+      newArtworkScaled <- case newArtwork of
+        Just someNewArtwork -> do
+          case P.decodeImage someNewArtwork of
+            Left err -> do
+              logWarn $ "Failed to decode artwork for scaling " <> T.pack err
+              return Nothing
+            Right im ->
+              return $
+                let rgbIm = P.convertRGB8 im
+                    scaledIm = P.resize P.defaultOptions sx sy rgbIm
+                 in Just $ BS.toStrict $ P.encodeBitmap scaledIm
+        Nothing -> return Nothing
       -- free the old texture if one exists
       oldTexture <- gets @(MPDLocalState a) mlsArtwork
       forM_ oldTexture destroyTexture
       -- load the new texture
-      newTexture <- case newArtwork of
+      newTexture <- case newArtworkScaled of
         Just bytes -> do
           logInfo "Loading new artwork texture"
           Just <$> loadTextureBytes bytes
