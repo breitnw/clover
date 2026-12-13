@@ -8,6 +8,8 @@ A massively customizable graphical MPD client for music collectors and visualiza
 
 Clover is a tool for making your own music players and visualizers. It's heavily inspired by the music and media players of yore (WinAmp, Windows Media Player, and kin), brought into the modern era with tons of customization features. It's 202X! We have partial window transparency and shaders in SDL3! We can do anything!
 
+<img src="https://codeberg.org/breitnw/clover/raw/branch/main/data/promo/carousel.png" alt="clover demos">
+
 ## Roadmap
 1. Standalone app with imported configuration (w/ partial transparency on supported systems!)
 3. Renderer and graphical editor
