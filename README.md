@@ -1,4 +1,4 @@
-![clover](https://codeberg.org/breitnw/clover/raw/branch/main/data/clover.png)
+# <img src="https://codeberg.org/repo-avatars/bfb81e9ec9bbe69edbc0931049091c70573fd1d21e0bad96b5b8cd72b6487f02"> CLoVer
 
 ![human-made software](https://img.shields.io/badge/human--made_software-3e9e00) ![license](https://img.shields.io/github/license/breitnw/clover)
 
